@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Line } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -27,8 +27,13 @@ ChartJS.register(
 
 function DetectionChart({ timeRange }) {
   const [selectedDataPoint, setSelectedDataPoint] = useState(null);
+  const chartRef = useRef(null);
+  const [isMounted, setIsMounted] = useState(false);
 
-  // Function to get mock data based on selected time range
+  // Handle SSR/hydration
+  useEffect(() => setIsMounted(true), []);
+
+  // Mock data generator
   const getChartData = () => {
     switch (timeRange) {
       case '24h':
@@ -60,47 +65,47 @@ function DetectionChart({ timeRange }) {
 
   const data = useMemo(() => getChartData(), [timeRange]);
 
-  // Calculate summary statistics
+  // Stats
   const totalDetections = data.diseaseDetections.reduce((sum, val) => sum + val, 0);
   const totalSprays = data.sprayOperations.reduce((sum, val) => sum + val, 0);
   const detectionRate = totalDetections > 0 ? Math.round((totalSprays / totalDetections) * 100) : 0;
 
-  // Chart.js data structure
+  // Chart data
   const chartData = {
     labels: data.labels,
     datasets: [
       {
         label: 'Disease Detections',
         data: data.diseaseDetections,
-        borderColor: 'rgb(239, 68, 68)',
-        backgroundColor: 'rgba(239, 68, 68, 0.1)',
-        tension: 0.4,
-        fill: true,
-        pointBackgroundColor: 'rgb(239, 68, 68)',
+        borderColor: 'rgb(239,68,68)',
+        backgroundColor: 'rgba(239,68,68,0.15)',
+        tension: 0.3,
+        fill: 'start',
+        pointBackgroundColor: 'rgb(239,68,68)',
         pointBorderColor: '#fff',
         pointHoverBackgroundColor: '#fff',
-        pointHoverBorderColor: 'rgb(239, 68, 68)',
+        pointHoverBorderColor: 'rgb(239,68,68)',
         pointRadius: 4,
         pointHoverRadius: 6,
       },
       {
         label: 'Spray Operations',
         data: data.sprayOperations,
-        borderColor: 'rgb(16, 185, 129)',
-        backgroundColor: 'rgba(16, 185, 129, 0.1)',
-        tension: 0.4,
-        fill: true,
-        pointBackgroundColor: 'rgb(16, 185, 129)',
+        borderColor: 'rgb(16,185,129)',
+        backgroundColor: 'rgba(16,185,129,0.15)',
+        tension: 0.3,
+        fill: 'start',
+        pointBackgroundColor: 'rgb(16,185,129)',
         pointBorderColor: '#fff',
         pointHoverBackgroundColor: '#fff',
-        pointHoverBorderColor: 'rgb(16, 185, 129)',
+        pointHoverBorderColor: 'rgb(16,185,129)',
         pointRadius: 4,
         pointHoverRadius: 6,
       },
     ],
   };
 
-  // Chart.js options for styling and interaction
+  // Chart options
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
@@ -109,14 +114,14 @@ function DetectionChart({ timeRange }) {
         position: 'top',
         labels: {
           usePointStyle: true,
+          pointStyle: 'circle',
           padding: 20,
-          font: {
-            size: 14
-          }
-        }
+          font: { size: 14 },
+          color: '#1F2937', // dark mode override handled below
+        },
       },
       tooltip: {
-        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+        backgroundColor: 'rgba(255,255,255,0.95)',
         titleColor: '#1F2937',
         bodyColor: '#4B5563',
         borderColor: '#E5E7EB',
@@ -125,105 +130,94 @@ function DetectionChart({ timeRange }) {
         boxPadding: 6,
         usePointStyle: true,
         callbacks: {
-          label: function(context) {
+          label: function (context) {
             return `${context.dataset.label}: ${context.raw}`;
-          }
-        }
+          },
+        },
       },
     },
+    interaction: { intersect: false, mode: 'index' },
+    animation: { duration: 800, easing: 'easeOutQuart' },
     scales: {
       y: {
         beginAtZero: true,
         grid: {
-          color: 'rgba(0, 0, 0, 0.05)',
+          color: 'rgba(0,0,0,0.05)',
         },
-        ticks: {
-          font: {
-            size: 12
-          }
-        },
-        title: {
-          display: true,
-          text: 'Number of Events',
-          font: {
-            size: 13,
-            weight: 'normal'
-          }
-        }
+        ticks: { font: { size: 12 }, color: '#4B5563' },
+        title: { display: true, text: 'Number of Events', font: { size: 13 }, color: '#6B7280' },
       },
       x: {
-        grid: {
-          display: false,
-        },
-        ticks: {
-          font: {
-            size: 12
-          }
-        }
+        grid: { display: false },
+        ticks: { font: { size: 12 }, color: '#4B5563' },
       },
     },
-    interaction: {
-      intersect: false,
-      mode: 'index',
-    },
     onHover: (event, chartElement) => {
-      // Highlight the hovered data point
-      if (chartElement.length > 0) {
-        const index = chartElement[0].index;
-        setSelectedDataPoint(index);
-      } else {
-        setSelectedDataPoint(null);
-      }
+      if (chartElement.length > 0) setSelectedDataPoint(chartElement[0].index);
+      else setSelectedDataPoint(null);
     },
   };
 
+  // Download chart
+  const downloadChart = () => {
+    const link = document.createElement('a');
+    link.href = chartRef.current.toBase64Image();
+    link.download = 'detection_chart.png';
+    link.click();
+  };
+
+  if (!isMounted)
+    return (
+      <div className="min-h-[300px] flex items-center justify-center">
+        <div className="animate-spin h-10 w-10 border-b-2 border-blue-500 rounded-full"></div>
+      </div>
+    );
+
   return (
-    <div className="h-full flex flex-col">
+    <div className="bg-white dark:bg-gray-900 shadow-lg rounded-xl p-5 h-full flex flex-col border border-gray-200 dark:border-gray-700 transition-all">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          Detection & Spray Analysis
+        </h2>
+        <button
+          onClick={downloadChart}
+          className="flex items-center gap-2 text-sm px-3 py-1.5 rounded-lg border bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition"
+        >
+          <FiDownload className="w-4 h-4" />
+          Export
+        </button>
+      </div>
+
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-        <div className="bg-red-50 dark:bg-red-900/20 p-3 rounded-lg border border-red-100 dark:border-red-800/30">
-          <div className="flex items-center">
-            <div className="w-3 h-3 rounded-full bg-red-500 mr-2"></div>
-            <span className="text-sm font-medium text-red-700 dark:text-red-300">Detections</span>
-          </div>
-          <p className="text-lg font-bold text-red-900 dark:text-red-100 mt-1">{totalDetections}</p>
+        <div className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 hover:shadow">
+          <p className="text-sm font-medium text-red-700 dark:text-red-300">Detections</p>
+          <p className="text-xl font-bold text-red-900 dark:text-red-100">{totalDetections}</p>
         </div>
-        
-        <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg border border-green-100 dark:border-green-800/30">
-          <div className="flex items-center">
-            <div className="w-3 h-3 rounded-full bg-green-500 mr-2"></div>
-            <span className="text-sm font-medium text-green-700 dark:text-green-300">Spray Operations</span>
-          </div>
-          <p className="text-lg font-bold text-green-900 dark:text-green-100 mt-1">{totalSprays}</p>
+        <div className="p-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800/40 hover:shadow">
+          <p className="text-sm font-medium text-green-700 dark:text-green-300">Sprays</p>
+          <p className="text-xl font-bold text-green-900 dark:text-green-100">{totalSprays}</p>
         </div>
-        
-        <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border border-blue-100 dark:border-blue-800/30">
-          <div className="flex items-center">
-            <div className="w-3 h-3 rounded-full bg-blue-500 mr-2"></div>
-            <span className="text-sm font-medium text-blue-700 dark:text-blue-300">Response Rate</span>
-          </div>
-          <p className="text-lg font-bold text-blue-900 dark:text-blue-100 mt-1">{detectionRate}%</p>
+        <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/40 hover:shadow">
+          <p className="text-sm font-medium text-blue-700 dark:text-blue-300">Response Rate</p>
+          <p className="text-xl font-bold text-blue-900 dark:text-blue-100">{detectionRate}%</p>
         </div>
       </div>
 
-      {/* Chart container */}
-      <div className="flex-1">
-        <Line data={chartData} options={chartOptions} />
+      {/* Chart */}
+      <div className="flex-1 min-h-[250px] md:min-h-[320px]">
+        <Line ref={chartRef} data={chartData} options={chartOptions} />
       </div>
 
-      {/* Chart interpretation */}
-      <div className="mt-3 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-        <div className="flex items-start">
-          <div className="flex-shrink-0 mt-0.5">
-            <FiInfo className="w-4 h-4 text-blue-500" />
-          </div>
-          <div className="ml-2">
-            <p className="text-xs font-medium text-gray-900 dark:text-gray-200">How to read this chart</p>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-              The <span className="text-red-500 font-medium">red line</span> shows disease detections. 
-              The <span className="text-green-500 font-medium">green line</span> shows spray operations.
-            </p>
-          </div>
+      {/* Chart guide */}
+      <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 text-xs">
+        <div className="flex items-start gap-2">
+          <FiInfo className="w-4 h-4 text-blue-500 mt-0.5" />
+          <p className="text-gray-600 dark:text-gray-400">
+            The <span className="text-red-500 font-medium">red line</span> shows detections,
+            while the <span className="text-green-500 font-medium">green line</span> shows spray operations.
+          </p>
         </div>
       </div>
     </div>

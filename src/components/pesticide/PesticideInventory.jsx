@@ -1,10 +1,11 @@
-import React, { useState } from 'react'
-import { FiPlus, FiEdit, FiTrash2, FiPackage, FiAlertTriangle, FiSearch, FiX, FiInfo } from 'react-icons/fi'
+import React, { useState, useEffect } from 'react'
+import { FiPlus, FiEdit, FiTrash2, FiX, FiRefreshCcw, FiDroplet } from 'react-icons/fi'
+import EmergencyStopButton from './EmergencyStopButton.jsx'
 import { useApp } from '../../context/AppContext.jsx'
 import toast from 'react-hot-toast'
 
 function PesticideInventory() {
-  const { state } = useApp()
+  const { state, actions } = useApp()
   const [showModal, setShowModal] = useState(false)
   const [editingPesticide, setEditingPesticide] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -13,453 +14,229 @@ function PesticideInventory() {
     name: '',
     type: 'fungicide',
     remaining: 0,
-    capacity: 0,
+    capacity: 100,
     expiryDate: '',
     supplier: ''
   })
   const [formErrors, setFormErrors] = useState({})
 
+  useEffect(() => {
+    if (showModal) document.body.style.overflow = 'hidden'
+    else document.body.style.overflow = 'auto'
+  }, [showModal])
+
   const validateForm = () => {
     const errors = {}
-    
-    if (!newPesticide.name.trim()) {
-      errors.name = 'Pesticide name is required'
-    }
-    
-    if (!newPesticide.capacity || newPesticide.capacity <= 0) {
-      errors.capacity = 'Capacity must be greater than 0'
-    }
-    
-    if (newPesticide.remaining < 0) {
-      errors.remaining = 'Remaining amount cannot be negative'
-    }
-    
-    if (newPesticide.remaining > newPesticide.capacity) {
-      errors.remaining = 'Remaining amount cannot exceed capacity'
-    }
-    
+    if (!newPesticide.name.trim()) errors.name = 'Pesticide name is required'
+    if (!newPesticide.capacity || newPesticide.capacity <= 0) errors.capacity = 'Capacity must be > 0'
+    if (newPesticide.remaining < 0) errors.remaining = 'Remaining cannot be negative'
+    if (newPesticide.remaining > newPesticide.capacity) errors.remaining = 'Remaining cannot exceed capacity'
     if (newPesticide.expiryDate) {
       const today = new Date().toISOString().split('T')[0]
-      if (newPesticide.expiryDate < today) {
-        errors.expiryDate = 'Expiry date cannot be in the past'
-      }
+      if (newPesticide.expiryDate < today) errors.expiryDate = 'Expiry date cannot be past'
     }
-    
     setFormErrors(errors)
     return Object.keys(errors).length === 0
   }
 
-  const handleAddPesticide = () => {
+  const handleSubmitPesticide = () => {
     if (!validateForm()) {
-      toast.error('Please fix the form errors')
+      toast.error('Fix the errors first!')
       return
     }
 
-    const pesticide = {
-      id: Date.now(),
-      ...newPesticide,
-      remaining: newPesticide.remaining || newPesticide.capacity
+    if (editingPesticide) {
+      actions.updatePesticide(editingPesticide.id, newPesticide)
+      toast.success('Pesticide updated successfully!')
+    } else {
+      const newId = Date.now()
+      const pesticide = { ...newPesticide, id: newId, remaining: newPesticide.remaining || newPesticide.capacity }
+      actions.addPesticide(pesticide)
+      toast.success('Pesticide added successfully!')
     }
-
-    // In a real app, this would update the backend
-    toast.success(`Pesticide ${editingPesticide ? 'updated' : 'added'} successfully`)
     resetForm()
   }
 
   const handleEditPesticide = (pesticide) => {
     setEditingPesticide(pesticide)
-    setNewPesticide({...pesticide})
+    setNewPesticide({ ...pesticide })
     setShowModal(true)
   }
 
   const handleDeletePesticide = (pesticide) => {
-    if (window.confirm(`Are you sure you want to delete ${pesticide.name}? This action cannot be undone.`)) {
-      toast.success('Pesticide deleted successfully')
+    if (window.confirm(`Delete ${pesticide.name}? This cannot be undone.`)) {
+      actions.removePesticide(pesticide.id)
+      toast.success('Deleted successfully!')
     }
   }
 
   const resetForm = () => {
     setShowModal(false)
     setEditingPesticide(null)
-    setNewPesticide({
-      name: '',
-      type: 'fungicide',
-      remaining: 0,
-      capacity: 0,
-      expiryDate: '',
-      supplier: ''
-    })
+    setNewPesticide({ name: '', type: 'fungicide', remaining: 0, capacity: 100, expiryDate: '', supplier: '' })
     setFormErrors({})
+  }
+
+  const handleSystemReset = () => {
+    actions.resetSystem()
+    toast.success('System reset successfully!')
+  }
+
+  const handleManualRefill = () => {
+    // refill tank and also refill first pesticide to full if exists
+    actions.refillTank()
+    if (state.pesticideTypes && state.pesticideTypes.length > 0) {
+      const p = state.pesticideTypes[0]
+      actions.updatePesticide(p.id, { remaining: p.capacity || 100 })
+    }
+    toast.success('Manual refill done!')
   }
 
   const getTypeColor = (type) => {
     switch (type) {
-      case 'fungicide':
-        return 'text-blue-600 bg-blue-100'
-      case 'insecticide':
-        return 'text-green-600 bg-green-100'
-      case 'herbicide':
-        return 'text-red-600 bg-red-100'
-      default:
-        return 'text-gray-600 bg-gray-100'
+      case 'fungicide': return 'text-blue-800 dark:text-blue-300 bg-blue-100 dark:bg-blue-900'
+      case 'insecticide': return 'text-green-800 dark:text-green-300 bg-green-100 dark:bg-green-900'
+      case 'herbicide': return 'text-red-800 dark:text-red-300 bg-red-100 dark:bg-red-900'
+      default: return 'text-gray-800 dark:text-gray-200 bg-gray-100 dark:bg-gray-800'
     }
   }
 
   const getLevelColor = (remaining, capacity) => {
-    const percentage = (remaining / capacity) * 100
-    if (percentage > 50) return 'text-green-600'
-    if (percentage > 20) return 'text-yellow-600'
-    return 'text-red-600'
+    const percentage = (remaining / (capacity || 1)) * 100
+    if (percentage > 50) return 'text-green-700 dark:text-green-400'
+    if (percentage > 20) return 'text-yellow-700 dark:text-yellow-400'
+    return 'text-red-700 dark:text-red-400'
   }
 
-  const getLevelBgColor = (remaining, capacity) => {
-    const percentage = (remaining / capacity) * 100
-    if (percentage > 50) return 'bg-green-100'
-    if (percentage > 20) return 'bg-yellow-100'
-    return 'bg-red-100'
-  }
-
-  // Filter pesticides based on search term and type filter
-  const filteredPesticides = state.pesticideTypes.filter(pesticide => {
-    const matchesSearch = pesticide.name.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesType = filterType === 'all' || pesticide.type === filterType
-    return matchesSearch && matchesType
-  })
-
-  // Get low stock pesticides (less than 20%)
-  const lowStockPesticides = state.pesticideTypes.filter(p => (p.remaining / p.capacity) < 0.2)
+  const filteredPesticides = (state.pesticideTypes || []).filter(p =>
+    p.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+    (filterType === 'all' || p.type === filterType)
+  )
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h3 className="text-lg font-medium text-gray-900">Pesticide Inventory</h3>
-          <p className="text-sm text-gray-500 mt-1">Manage your pesticide stock and track usage</p>
-        </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="btn-primary flex items-center space-x-2 self-start sm:self-auto"
-        >
-          <FiPlus className="h-4 w-4" />
-          <span>Add Pesticide</span>
-        </button>
-      </div>
-
-      {/* Search and Filter */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1">
-          <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search pesticides..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-field pl-10"
-          />
-          {searchTerm && (
-            <button
-              onClick={() => setSearchTerm('')}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-            >
-              <FiX className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-        <div className="w-full md:w-48">
-          <select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-            className="input-field"
-          >
-            <option value="all">All Types</option>
-            <option value="fungicide">Fungicide</option>
-            <option value="insecticide">Insecticide</option>
-            <option value="herbicide">Herbicide</option>
-          </select>
+    <div className="space-y-6 px-4 py-4 text-gray-900 dark:text-gray-100">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold">Pesticide Inventory</h2>
+        <div className="flex items-center gap-3">
+          <button onClick={() => setShowModal(true)} className="flex items-center px-4 py-2 bg-primary-600 text-white rounded hover:bg-primary-500">
+            <FiPlus className="mr-2" /> Add Pesticide
+          </button>
+          <EmergencyStopButton />
         </div>
       </div>
 
-      {/* Stats Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="card p-4 bg-blue-50 border-blue-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-blue-800">Total Pesticides</p>
-              <p className="text-2xl font-bold text-blue-900">{state.pesticideTypes.length}</p>
-            </div>
-            <div className="p-3 bg-blue-100 rounded-lg">
-              <FiPackage className="h-6 w-6 text-blue-600" />
-            </div>
-          </div>
-        </div>
-        
-        <div className="card p-4 bg-yellow-50 border-yellow-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-yellow-800">Low Stock Items</p>
-              <p className="text-2xl font-bold text-yellow-900">{lowStockPesticides.length}</p>
-            </div>
-            <div className="p-3 bg-yellow-100 rounded-lg">
-              <FiAlertTriangle className="h-6 w-6 text-yellow-600" />
-            </div>
-          </div>
-        </div>
-        
-        <div className="card p-4 bg-green-50 border-green-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-green-800">In Good Standing</p>
-              <p className="text-2xl font-bold text-green-900">
-                {state.pesticideTypes.length - lowStockPesticides.length}
-              </p>
-            </div>
-            <div className="p-3 bg-green-100 rounded-lg">
-              <FiInfo className="h-6 w-6 text-green-600" />
-            </div>
-          </div>
+      {/* Emergency Controls small card */}
+      <div className="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+        <h3 className="text-lg font-semibold mb-3">Emergency Controls</h3>
+        <div className="flex gap-3">
+          <button onClick={handleSystemReset} className="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded flex items-center gap-2">
+            <FiRefreshCcw /> System Reset
+          </button>
+          <button onClick={handleManualRefill} className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded flex items-center gap-2">
+            <FiDroplet /> Manual Refill
+          </button>
         </div>
       </div>
 
-      {/* Inventory List */}
-      <div className="card">
-        <div className="space-y-4">
-          {filteredPesticides.length > 0 ? (
-            filteredPesticides.map((pesticide) => (
-              <div key={pesticide.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    <div className={`p-3 rounded-lg ${getLevelBgColor(pesticide.remaining, pesticide.capacity)}`}>
-                      <FiPackage className={`h-6 w-6 ${getLevelColor(pesticide.remaining, pesticide.capacity)}`} />
-                    </div>
-                    
-                    <div>
-                      <h4 className="text-lg font-medium text-gray-900">{pesticide.name}</h4>
-                      <div className="flex flex-wrap items-center gap-2 mt-1">
-                        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getTypeColor(pesticide.type)}`}>
-                          {pesticide.type}
-                        </span>
-                        {pesticide.supplier && (
-                          <span className="text-sm text-gray-500">
-                            Supplier: {pesticide.supplier}
-                          </span>
-                        )}
-                        {pesticide.expiryDate && (
-                          <span className="text-sm text-gray-500">
-                            Expires: {new Date(pesticide.expiryDate).toLocaleDateString()}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center space-x-4">
-                    {/* Level Indicator */}
-                    <div className="text-center hidden sm:block">
-                      <div className={`w-16 h-16 rounded-full flex items-center justify-center ${getLevelBgColor(pesticide.remaining, pesticide.capacity)}`}>
-                        <span className={`text-lg font-bold ${getLevelColor(pesticide.remaining, pesticide.capacity)}`}>
-                          {Math.round((pesticide.remaining / pesticide.capacity) * 100)}%
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {/* Action Buttons */}
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={() => handleEditPesticide(pesticide)}
-                        className="p-2 text-gray-400 hover:text-blue-600 transition-colors"
-                        title="Edit pesticide"
-                      >
-                        <FiEdit className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeletePesticide(pesticide)}
-                        className="p-2 text-gray-400 hover:text-red-600 transition-colors"
-                        title="Delete pesticide"
-                      >
-                        <FiTrash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                
-                {/* Progress Bar */}
-                <div className="mt-3">
-                  <div className="flex justify-between text-sm text-gray-500 mb-1">
-                    <span>{pesticide.remaining}L remaining</span>
-                    <span>{pesticide.capacity}L capacity</span>
-                  </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        (pesticide.remaining / pesticide.capacity) > 0.5 ? 'bg-green-500' :
-                        (pesticide.remaining / pesticide.capacity) > 0.2 ? 'bg-yellow-500' : 'bg-red-500'
-                      }`}
-                      style={{ width: `${(pesticide.remaining / pesticide.capacity) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="text-center py-8">
-              <FiPackage className="h-12 w-12 text-gray-300 mx-auto" />
-              <p className="mt-2 text-gray-500">No pesticides found</p>
-              <p className="text-sm text-gray-400">
-                {searchTerm || filterType !== 'all' 
-                  ? 'Try adjusting your search or filter' 
-                  : 'Get started by adding your first pesticide'}
-              </p>
-            </div>
-          )}
-        </div>
+      {/* Filters */}
+      <div className="flex flex-wrap gap-4 items-center">
+        <input type="text" placeholder="Search by name..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="px-3 py-2 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500" />
+        <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="px-3 py-2 rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <option value="all">All Types</option>
+          <option value="fungicide">Fungicide</option>
+          <option value="insecticide">Insecticide</option>
+          <option value="herbicide">Herbicide</option>
+        </select>
       </div>
 
-      {/* Low Stock Alerts */}
-      {lowStockPesticides.length > 0 && (
-        <div className="card border-red-200">
-          <h4 className="text-lg font-medium text-red-800 mb-4 flex items-center">
-            <FiAlertTriangle className="h-5 w-5 mr-2" />
-            Stock Alerts
-          </h4>
-          <div className="space-y-3">
-            {lowStockPesticides.map((pesticide) => (
-              <div key={pesticide.id} className="flex items-center space-x-3 p-3 bg-red-50 border border-red-200 rounded-lg">
-                <FiAlertTriangle className="h-5 w-5 text-red-600 flex-shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-red-800">
-                    Low stock: {pesticide.name}
-                  </p>
-                  <p className="text-sm text-red-600">
-                    Only {pesticide.remaining}L remaining ({Math.round((pesticide.remaining / pesticide.capacity) * 100)}%)
-                  </p>
-                </div>
-                <button
-                  onClick={() => handleEditPesticide(pesticide)}
-                  className="text-sm font-medium text-red-700 hover:text-red-900 transition-colors"
-                >
-                  Restock
-                </button>
-              </div>
+      {/* Table */}
+      <div className="overflow-x-auto rounded-lg shadow-lg">
+        <table className="w-full text-left border-collapse">
+          <thead className="bg-gray-200 dark:bg-gray-900">
+            <tr>
+              <th className="px-4 py-2">Name</th>
+              <th className="px-4 py-2">Type</th>
+              <th className="px-4 py-2">Remaining</th>
+              <th className="px-4 py-2">Capacity</th>
+              <th className="px-4 py-2">Expiry</th>
+              <th className="px-4 py-2">Supplier</th>
+              <th className="px-4 py-2">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredPesticides.length === 0 && (
+              <tr>
+                <td colSpan={7} className="text-center py-4 text-gray-500 dark:text-gray-400">No pesticides found</td>
+              </tr>
+            )}
+            {filteredPesticides.map((p, i) => (
+              <tr key={p.id} className={`${i % 2 === 0 ? 'bg-gray-50 dark:bg-gray-800' : 'bg-white dark:bg-gray-700'} border-b dark:border-gray-600`}>
+                <td className="px-4 py-2">{p.name}</td>
+                <td className={`px-4 py-2 text-center font-semibold rounded-full ${getTypeColor(p.type)}`}>{p.type}</td>
+                <td className={`px-4 py-2 font-bold ${getLevelColor(p.remaining, p.capacity)}`}>{p.remaining}</td>
+                <td className="px-4 py-2">{p.capacity}</td>
+                <td className="px-4 py-2">{p.expiryDate || '-'}</td>
+                <td className="px-4 py-2">{p.supplier || '-'}</td>
+                <td className="px-4 py-2 flex gap-2">
+                  <button onClick={() => handleEditPesticide(p)} className="text-blue-500 hover:text-blue-400"><FiEdit /></button>
+                  <button onClick={() => handleDeletePesticide(p)} className="text-red-500 hover:text-red-400"><FiTrash2 /></button>
+                </td>
+              </tr>
             ))}
-          </div>
-        </div>
-      )}
+          </tbody>
+        </table>
+      </div>
 
-      {/* Add/Edit Modal */}
+      {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <h4 className="text-lg font-medium text-gray-900 mb-4">
-                {editingPesticide ? 'Edit Pesticide' : 'Add New Pesticide'}
-              </h4>
-              
-              <div className="space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto p-6 relative">
+            <button onClick={resetForm} className="absolute top-4 right-4 text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white"><FiX size={24} /></button>
+            <h3 className="text-lg font-bold mb-4">{editingPesticide ? 'Edit Pesticide' : 'Add Pesticide'}</h3>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block mb-1">Name</label>
+                <input type="text" value={newPesticide.name} onChange={(e) => setNewPesticide({...newPesticide, name: e.target.value})} className="w-full px-3 py-2 border rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500" placeholder="Pesticide name" />
+                {formErrors.name && <p className="text-red-500 text-sm mt-1">{formErrors.name}</p>}
+              </div>
+
+              <div>
+                <label className="block mb-1">Type</label>
+                <select value={newPesticide.type} onChange={(e) => setNewPesticide({...newPesticide, type: e.target.value})} className="w-full px-3 py-2 border rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100">
+                  <option value="fungicide">Fungicide</option>
+                  <option value="insecticide">Insecticide</option>
+                  <option value="herbicide">Herbicide</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Pesticide Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={newPesticide.name}
-                    onChange={(e) => setNewPesticide(prev => ({ ...prev, name: e.target.value }))}
-                    className={`input-field ${formErrors.name ? 'border-red-500' : ''}`}
-                    placeholder="Enter pesticide name"
-                  />
-                  {formErrors.name && <p className="text-red-500 text-xs mt-1">{formErrors.name}</p>}
+                  <label className="block mb-1">Capacity</label>
+                  <input type="number" value={newPesticide.capacity} onChange={(e) => setNewPesticide({...newPesticide, capacity: Number(e.target.value)})} className="w-full px-3 py-2 border rounded" />
+                  {formErrors.capacity && <p className="text-red-500 text-sm mt-1">{formErrors.capacity}</p>}
                 </div>
-                
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Type *
-                  </label>
-                  <select
-                    value={newPesticide.type}
-                    onChange={(e) => setNewPesticide(prev => ({ ...prev, type: e.target.value }))}
-                    className="input-field"
-                  >
-                    <option value="fungicide">Fungicide</option>
-                    <option value="insecticide">Insecticide</option>
-                    <option value="herbicide">Herbicide</option>
-                  </select>
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Capacity (L) *
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={newPesticide.capacity}
-                      onChange={(e) => setNewPesticide(prev => ({ ...prev, capacity: parseFloat(e.target.value) }))}
-                      className={`input-field ${formErrors.capacity ? 'border-red-500' : ''}`}
-                      placeholder="Enter capacity"
-                    />
-                    {formErrors.capacity && <p className="text-red-500 text-xs mt-1">{formErrors.capacity}</p>}
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Remaining (L)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.1"
-                      value={newPesticide.remaining}
-                      onChange={(e) => setNewPesticide(prev => ({ ...prev, remaining: parseFloat(e.target.value) }))}
-                      className={`input-field ${formErrors.remaining ? 'border-red-500' : ''}`}
-                      placeholder="Enter remaining amount"
-                    />
-                    {formErrors.remaining && <p className="text-red-500 text-xs mt-1">{formErrors.remaining}</p>}
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Expiry Date
-                  </label>
-                  <input
-                    type="date"
-                    value={newPesticide.expiryDate}
-                    onChange={(e) => setNewPesticide(prev => ({ ...prev, expiryDate: e.target.value }))}
-                    className={`input-field ${formErrors.expiryDate ? 'border-red-500' : ''}`}
-                  />
-                  {formErrors.expiryDate && <p className="text-red-500 text-xs mt-1">{formErrors.expiryDate}</p>}
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Supplier
-                  </label>
-                  <input
-                    type="text"
-                    value={newPesticide.supplier}
-                    onChange={(e) => setNewPesticide(prev => ({ ...prev, supplier: e.target.value }))}
-                    className="input-field"
-                    placeholder="Enter supplier name"
-                  />
+                  <label className="block mb-1">Remaining</label>
+                  <input type="number" value={newPesticide.remaining} onChange={(e) => setNewPesticide({...newPesticide, remaining: Number(e.target.value)})} className="w-full px-3 py-2 border rounded" />
+                  {formErrors.remaining && <p className="text-red-500 text-sm mt-1">{formErrors.remaining}</p>}
                 </div>
               </div>
-              
-              <div className="flex justify-end space-x-3 mt-6">
-                <button
-                  onClick={resetForm}
-                  className="btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleAddPesticide}
-                  className="btn-primary"
-                >
-                  {editingPesticide ? 'Update' : 'Add'} Pesticide
-                </button>
+
+              <div>
+                <label className="block mb-1">Expiry Date</label>
+                <input type="date" value={newPesticide.expiryDate} onChange={(e) => setNewPesticide({...newPesticide, expiryDate: e.target.value})} className="w-full px-3 py-2 border rounded" />
+                {formErrors.expiryDate && <p className="text-red-500 text-sm mt-1">{formErrors.expiryDate}</p>}
               </div>
+
+              <div>
+                <label className="block mb-1">Supplier</label>
+                <input type="text" value={newPesticide.supplier} onChange={(e) => setNewPesticide({...newPesticide, supplier: e.target.value})} className="w-full px-3 py-2 border rounded" />
+              </div>
+
+              <button onClick={handleSubmitPesticide} className="w-full py-2 px-4 bg-primary-600 text-white rounded hover:bg-primary-500 mt-4">
+                {editingPesticide ? 'Update Pesticide' : 'Add Pesticide'}
+              </button>
             </div>
           </div>
         </div>

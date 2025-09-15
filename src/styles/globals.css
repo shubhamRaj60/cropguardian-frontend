@@ -592,3 +592,23 @@ a:focus-visible {
 .dark a:focus-visible {
   outline: 2px solid #10b981;
 }
+.btn-primary {
+  @apply px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700;
+}
+.btn-secondary {
+  @apply px-4 py-2 rounded bg-gray-300 hover:bg-gray-400;
+}
+.input-field {
+  @apply w-full border rounded px-3 py-2 focus:outline-none focus:ring;
+}
+.card {
+  @apply border rounded-lg shadow-sm;
+}
+@keyframes wave {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-20px); }
+}
+
+.animate-wave {
+  animation: wave 3s linear infinite;
+}
