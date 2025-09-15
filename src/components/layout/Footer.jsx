@@ -10,7 +10,11 @@ function Footer() {
         {/* Brand */}
         <div className="flex items-center gap-2">
           <FiShield className="w-6 h-6 text-primary-500" />
-          <span className="font-bold text-white text-lg">CropGuardian</span>
+          <span className="font-bold text-white text-lg">AGRONAVIS
+Smart Agriculture
+
+
+</span>
         </div>
 
         {/* Social Icons */}

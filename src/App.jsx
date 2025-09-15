@@ -9,6 +9,8 @@ import Detection from './pages/Detection';
 import Pesticide from './pages/Pesticide';
 import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
+import EmergencyButton from './components/pesticide/EmergencyStopButton.jsx';
+
 
 // A helper component to protect routes
 function ProtectedRoute({ isAuth, children }) {

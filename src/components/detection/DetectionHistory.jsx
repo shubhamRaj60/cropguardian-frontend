@@ -11,10 +11,10 @@ function DetectionHistory() {
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(5)
   const [expandedItem, setExpandedItem] = useState(null)
-  
-  // Use real data from context if available, otherwise use mock data
-  const detectionHistory = state.detectionHistory?.length > 0 
-    ? state.detectionHistory 
+
+  // Mock data if context empty
+  const detectionHistory = state.detectionHistory?.length > 0
+    ? state.detectionHistory
     : [
         {
           id: 1,
@@ -46,93 +46,33 @@ function DetectionHistory() {
             prevention: 'Avoid overhead watering and improve air circulation.'
           }
         },
-        {
-          id: 3,
-          disease: 'Rust',
-          confidence: 0.65,
-          severity: 'medium',
-          timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000),
-          location: 'Field A - Section 2',
-          image: '/api/placeholder/150/100',
-          status: 'treated',
-          details: {
-            description: 'Rust appears as orange or brown pustules on the undersides of leaves.',
-            treatment: 'Remove and destroy infected leaves. Apply fungicide if severe.',
-            prevention: 'Water at the base of plants and avoid wetting foliage.'
-          }
-        },
-        {
-          id: 4,
-          disease: 'Healthy',
-          confidence: 0.91,
-          severity: 'none',
-          timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000),
-          location: 'Field C - Section 1',
-          image: '/api/placeholder/150/100',
-          status: 'healthy',
-          details: {
-            description: 'Plant shows no signs of disease or stress.',
-            treatment: 'No treatment needed.',
-            prevention: 'Continue current maintenance practices.'
-          }
-        },
-        {
-          id: 5,
-          disease: 'Anthracnose',
-          confidence: 0.78,
-          severity: 'high',
-          timestamp: new Date(Date.now() - 12 * 60 * 60 * 1000),
-          location: 'Field B - Section 3',
-          image: '/api/placeholder/150/100',
-          status: 'treated',
-          details: {
-            description: 'Anthracnose causes dark, sunken lesions on leaves, stems, flowers, and fruits.',
-            treatment: 'Prune affected areas and apply copper-based fungicides.',
-            prevention: 'Practice crop rotation and remove plant debris.'
-          }
-        },
-        {
-          id: 6,
-          disease: 'Bacterial Spot',
-          confidence: 0.83,
-          severity: 'high',
-          timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000),
-          location: 'Field D - Section 2',
-          image: '/api/placeholder/150/100',
-          status: 'pending',
-          details: {
-            description: 'Bacterial spot causes small, dark, necrotic spots on leaves and fruits.',
-            treatment: 'Copper-based sprays can help manage the disease.',
-            prevention: 'Use disease-free seeds and practice crop rotation.'
-          }
-        }
       ]
 
   const getSeverityColor = (severity) => {
     switch (severity) {
       case 'high':
-        return 'text-red-800 bg-red-100'
+        return 'text-red-800 bg-red-100 dark:text-red-300 dark:bg-red-900/40'
       case 'medium':
-        return 'text-yellow-800 bg-yellow-100'
+        return 'text-yellow-800 bg-yellow-100 dark:text-yellow-300 dark:bg-yellow-900/40'
       case 'low':
-        return 'text-blue-800 bg-blue-100'
+        return 'text-blue-800 bg-blue-100 dark:text-blue-300 dark:bg-blue-900/40'
       case 'none':
-        return 'text-green-800 bg-green-100'
+        return 'text-green-800 bg-green-100 dark:text-green-300 dark:bg-green-900/40'
       default:
-        return 'text-gray-800 bg-gray-100'
+        return 'text-gray-800 bg-gray-100 dark:text-gray-300 dark:bg-gray-800'
     }
   }
 
   const getStatusColor = (status) => {
     switch (status) {
       case 'treated':
-        return 'text-green-800 bg-green-100'
+        return 'text-green-800 bg-green-100 dark:text-green-300 dark:bg-green-900/40'
       case 'pending':
-        return 'text-yellow-800 bg-yellow-100'
+        return 'text-yellow-800 bg-yellow-100 dark:text-yellow-300 dark:bg-yellow-900/40'
       case 'healthy':
-        return 'text-blue-800 bg-blue-100'
+        return 'text-blue-800 bg-blue-100 dark:text-blue-300 dark:bg-blue-900/40'
       default:
-        return 'text-gray-800 bg-gray-100'
+        return 'text-gray-800 bg-gray-100 dark:text-gray-300 dark:bg-gray-800'
     }
   }
 
@@ -156,7 +96,6 @@ function DetectionHistory() {
 
   const sortedHistory = [...filteredHistory].sort((a, b) => {
     let comparison = 0
-    
     if (sortBy === 'recent') {
       comparison = new Date(b.timestamp) - new Date(a.timestamp)
     } else if (sortBy === 'confidence') {
@@ -167,11 +106,10 @@ function DetectionHistory() {
     } else if (sortBy === 'disease') {
       comparison = a.disease.localeCompare(b.disease)
     }
-    
     return sortAscending ? comparison : -comparison
   })
 
-  // Get current items for pagination
+  // Pagination
   const indexOfLastItem = currentPage * itemsPerPage
   const indexOfFirstItem = indexOfLastItem - itemsPerPage
   const currentItems = sortedHistory.slice(indexOfFirstItem, indexOfLastItem)
@@ -180,7 +118,6 @@ function DetectionHistory() {
   const paginate = (pageNumber) => setCurrentPage(pageNumber)
 
   const handleExport = () => {
-    // In a real application, this would generate a CSV or PDF
     console.log('Exporting data:', sortedHistory)
     alert('Export functionality would be implemented here')
   }
@@ -189,17 +126,17 @@ function DetectionHistory() {
     setExpandedItem(expandedItem === id ? null : id)
   }
 
-  // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1)
   }, [filter, sortBy, sortAscending])
 
   return (
-    <div className="card">
+    <div className="card bg-white dark:bg-gray-900 dark:border-gray-700 transition-colors duration-300">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
-        <h3 className="text-lg font-medium text-gray-900">Detection History</h3>
+        <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">Detection History</h3>
         <button 
-          className="btn-secondary flex items-center justify-center space-x-2 w-full sm:w-auto"
+          className="btn-secondary flex items-center justify-center space-x-2 w-full sm:w-auto dark:bg-gray-800 dark:text-gray-200 hover:dark:bg-gray-700"
           onClick={handleExport}
         >
           <FiDownload className="h-4 w-4" />
@@ -207,15 +144,14 @@ function DetectionHistory() {
         </button>
       </div>
 
-      {/* Filters and Sorting */}
+      {/* Filters + Sorting */}
       <div className="flex flex-wrap gap-4 mb-6">
         <div className="flex items-center space-x-2">
-          <FiFilter className="h-4 w-4 text-gray-500" />
+          <FiFilter className="h-4 w-4 text-gray-500 dark:text-gray-400" />
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="input-field text-sm py-2"
-            aria-label="Filter detections"
+            className="input-field text-sm py-2 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
           >
             <option value="all">All Detections</option>
             <option value="diseased">Diseased Plants</option>
@@ -226,12 +162,11 @@ function DetectionHistory() {
         </div>
         
         <div className="flex items-center space-x-2">
-          <FiCalendar className="h-4 w-4 text-gray-500" />
+          <FiCalendar className="h-4 w-4 text-gray-500 dark:text-gray-400" />
           <select
             value={sortBy}
             onChange={(e) => handleSort(e.target.value)}
-            className="input-field text-sm py-2"
-            aria-label="Sort detections"
+            className="input-field text-sm py-2 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
           >
             <option value="recent">Most Recent</option>
             <option value="confidence">Confidence</option>
@@ -240,19 +175,18 @@ function DetectionHistory() {
           </select>
           <button 
             onClick={() => setSortAscending(!sortAscending)}
-            className="p-1 rounded hover:bg-gray-100"
-            aria-label={sortAscending ? "Sort ascending" : "Sort descending"}
+            className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
           >
             {sortAscending ? <FiChevronUp /> : <FiChevronDown />}
           </button>
         </div>
       </div>
 
-      {/* History List */}
+      {/* List */}
       <div className="space-y-4">
         {currentItems.length > 0 ? (
           currentItems.map((detection) => (
-            <div key={detection.id} className="border border-gray-200 rounded-lg p-4 hover:shadow-sm transition-shadow">
+            <div key={detection.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-md transition-shadow bg-white dark:bg-gray-800">
               <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                 {/* Image */}
                 <div className="flex-shrink-0 mx-auto sm:mx-0">
@@ -263,10 +197,10 @@ function DetectionHistory() {
                   />
                 </div>
                 
-                {/* Details */}
+                {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2 gap-2">
-                    <h4 className="text-lg font-medium text-gray-900">{detection.disease}</h4>
+                    <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100">{detection.disease}</h4>
                     <div className="flex items-center space-x-2">
                       <span className={`px-2 py-1 text-xs font-medium rounded-full ${getSeverityColor(detection.severity)}`}>
                         {detection.severity.charAt(0).toUpperCase() + detection.severity.slice(1)}
@@ -277,7 +211,7 @@ function DetectionHistory() {
                     </div>
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-600 mb-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-600 dark:text-gray-300 mb-3">
                     <div>
                       <span className="font-medium">Confidence:</span> {Math.round(detection.confidence * 100)}%
                     </div>
@@ -287,35 +221,34 @@ function DetectionHistory() {
                   </div>
                   
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       {formatDistanceToNow(detection.timestamp, { addSuffix: true })}
                     </p>
                     <button 
-                      className="text-primary-600 hover:text-primary-700 text-sm font-medium flex items-center space-x-1"
+                      className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 text-sm font-medium flex items-center space-x-1"
                       onClick={() => toggleExpand(detection.id)}
-                      aria-expanded={expandedItem === detection.id}
                     >
                       <FiEye className="h-4 w-4" />
                       <span>{expandedItem === detection.id ? 'Hide Details' : 'View Details'}</span>
                     </button>
                   </div>
 
-                  {/* Expandable Details */}
+                  {/* Expand Section */}
                   {expandedItem === detection.id && (
-                    <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-                      <h5 className="font-medium text-gray-900 mb-2">Details</h5>
+                    <div className="mt-4 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                      <h5 className="font-medium text-gray-900 dark:text-gray-100 mb-2">Details</h5>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                         <div>
-                          <h6 className="font-medium text-gray-700">Description</h6>
-                          <p className="text-gray-600">{detection.details.description}</p>
+                          <h6 className="font-medium text-gray-700 dark:text-gray-300">Description</h6>
+                          <p className="text-gray-600 dark:text-gray-400">{detection.details.description}</p>
                         </div>
                         <div>
-                          <h6 className="font-medium text-gray-700">Treatment</h6>
-                          <p className="text-gray-600">{detection.details.treatment}</p>
+                          <h6 className="font-medium text-gray-700 dark:text-gray-300">Treatment</h6>
+                          <p className="text-gray-600 dark:text-gray-400">{detection.details.treatment}</p>
                         </div>
                         <div>
-                          <h6 className="font-medium text-gray-700">Prevention</h6>
-                          <p className="text-gray-600">{detection.details.prevention}</p>
+                          <h6 className="font-medium text-gray-700 dark:text-gray-300">Prevention</h6>
+                          <p className="text-gray-600 dark:text-gray-400">{detection.details.prevention}</p>
                         </div>
                       </div>
                     </div>
@@ -326,8 +259,8 @@ function DetectionHistory() {
           ))
         ) : (
           <div className="text-center py-8">
-            <p className="text-gray-500">No detection history found</p>
-            <p className="text-sm text-gray-400 mt-2">Try adjusting your filters</p>
+            <p className="text-gray-500 dark:text-gray-400">No detection history found</p>
+            <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">Try adjusting your filters</p>
           </div>
         )}
       </div>
@@ -339,7 +272,7 @@ function DetectionHistory() {
             <button
               onClick={() => paginate(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-1 rounded border border-gray-300 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1 rounded border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50"
             >
               Previous
             </button>
@@ -351,7 +284,7 @@ function DetectionHistory() {
                 className={`px-3 py-1 rounded border ${
                   currentPage === page 
                     ? 'border-primary-500 bg-primary-500 text-white' 
-                    : 'border-gray-300 text-gray-700'
+                    : 'border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                 }`}
               >
                 {page}
@@ -361,7 +294,7 @@ function DetectionHistory() {
             <button
               onClick={() => paginate(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 py-1 rounded border border-gray-300 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1 rounded border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50"
             >
               Next
             </button>
@@ -369,30 +302,30 @@ function DetectionHistory() {
         </div>
       )}
 
-      {/* Summary Stats */}
-      <div className="mt-6 pt-4 border-t border-gray-200">
+      {/* Stats */}
+      <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
           <div>
-            <p className="text-2xl font-bold text-gray-900">{detectionHistory.length}</p>
-            <p className="text-sm text-gray-500">Total Detections</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{detectionHistory.length}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Total Detections</p>
           </div>
           <div>
             <p className="text-2xl font-bold text-red-600">
               {detectionHistory.filter(d => d.severity === 'high').length}
             </p>
-            <p className="text-sm text-gray-500">High Severity</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">High Severity</p>
           </div>
           <div>
             <p className="text-2xl font-bold text-yellow-600">
               {detectionHistory.filter(d => d.status === 'pending').length}
             </p>
-            <p className="text-sm text-gray-500">Pending</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Pending</p>
           </div>
           <div>
             <p className="text-2xl font-bold text-green-600">
               {detectionHistory.filter(d => d.status === 'treated').length}
             </p>
-            <p className="text-sm text-gray-500">Treated</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">Treated</p>
           </div>
         </div>
       </div>

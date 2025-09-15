@@ -1,60 +1,58 @@
-import React, { useState, useRef, useEffect } from 'react'
-import { FiPlay, FiPause, FiCamera, FiWifi, FiWifiOff, FiRefreshCw, FiVideo, FiVideoOff, FiZoomIn, FiZoomOut, FiSun, FiMoon } from 'react-icons/fi'
-import toast from 'react-hot-toast'
+import React, { useState, useRef, useEffect } from 'react';
+import { FiPlay, FiPause, FiCamera, FiWifi, FiWifiOff, FiRefreshCw, FiVideo, FiVideoOff, FiZoomIn, FiZoomOut, FiSun, FiMoon } from 'react-icons/fi';
+import toast from 'react-hot-toast';
+import { useApp } from '../../context/AppContext.jsx';
 
 function CameraFeed({ onDetection, onStartAnalysis, isAnalyzing }) {
-  const [isStreaming, setIsStreaming] = useState(false)
-  const [streamError, setStreamError] = useState(false)
-  const [connectionStatus, setConnectionStatus] = useState('disconnected')
-  const [zoomLevel, setZoomLevel] = useState(1)
-  const [darkMode, setDarkMode] = useState(false)
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamError, setStreamError] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState('disconnected');
+  const [zoomLevel, setZoomLevel] = useState(1);
   const [streamStats, setStreamStats] = useState({
     fps: 0,
     resolution: '640x480',
     bitrate: 0,
     latency: 0
-  })
-  const videoRef = useRef(null)
-  const canvasRef = useRef(null)
-  const streamInterval = useRef(null)
-  const statsInterval = useRef(null)
+  });
 
-  // Toggle dark mode
+  const { state, actions } = useApp();
+  const { isDarkMode } = state; // Correctly get isDarkMode from global state
+
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const streamInterval = useRef(null);
+  const statsInterval = useRef(null);
+
+  // Toggle dark mode using global state
   const toggleDarkMode = () => {
-    setDarkMode(!darkMode)
-  }
+    actions.toggleDarkMode();
+  };
 
-  // Apply dark mode class to body for global styling
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-  }, [darkMode])
+  // REMOVED THE UNNECESSARY USEEFFECT. YOUR AppProvider ALREADY HANDLES THIS.
+  // The global state is correctly being applied to the document.documentElement class in your AppProvider file.
 
   // Simulate camera connection process
   const simulateConnection = () => {
-    setConnectionStatus('connecting')
+    setConnectionStatus('connecting');
     
     setTimeout(() => {
       if (Math.random() > 0.1) {
-        setIsStreaming(true)
-        setConnectionStatus('connected')
-        setStreamError(false)
-        toast.success('Camera connected successfully')
-        simulateStreamStats()
+        setIsStreaming(true);
+        setConnectionStatus('connected');
+        setStreamError(false);
+        toast.success('Camera connected successfully');
+        simulateStreamStats();
       } else {
-        setConnectionStatus('disconnected')
-        setStreamError(true)
-        toast.error('Failed to connect to camera')
+        setConnectionStatus('disconnected');
+        setStreamError(true);
+        toast.error('Failed to connect to camera');
       }
-    }, 2000)
-  }
+    }, 2000);
+  };
 
   // Simulate stream statistics
   const simulateStreamStats = () => {
-    if (statsInterval.current) clearInterval(statsInterval.current)
+    if (statsInterval.current) clearInterval(statsInterval.current);
     
     statsInterval.current = setInterval(() => {
       setStreamStats({
@@ -62,65 +60,65 @@ function CameraFeed({ onDetection, onStartAnalysis, isAnalyzing }) {
         resolution: '640x480',
         bitrate: Math.floor(800 + Math.random() * 400),
         latency: Math.floor(40 + Math.random() * 100)
-      })
-    }, 3000)
-  }
+      });
+    }, 3000);
+  };
 
   // Simulate camera stream
   useEffect(() => {
     if (isStreaming && !streamError) {
-      if (streamInterval.current) clearInterval(streamInterval.current)
+      if (streamInterval.current) clearInterval(streamInterval.current);
       
       streamInterval.current = setInterval(() => {
         if (Math.random() > 0.95 && !isAnalyzing) {
-          simulateDetection()
+          simulateDetection();
         }
-      }, 2000)
+      }, 2000);
 
       return () => {
-        if (streamInterval.current) clearInterval(streamInterval.current)
-        if (statsInterval.current) clearInterval(statsInterval.current)
-      }
+        if (streamInterval.current) clearInterval(streamInterval.current);
+        if (statsInterval.current) clearInterval(statsInterval.current);
+      };
     }
-  }, [isStreaming, streamError, isAnalyzing])
+  }, [isStreaming, streamError, isAnalyzing]);
 
   const startStream = () => {
-    simulateConnection()
-  }
+    simulateConnection();
+  };
 
   const stopStream = () => {
-    setIsStreaming(false)
-    setConnectionStatus('disconnected')
-    setStreamError(false)
+    setIsStreaming(false);
+    setConnectionStatus('disconnected');
+    setStreamError(false);
     
-    if (streamInterval.current) clearInterval(streamInterval.current)
-    if (statsInterval.current) clearInterval(statsInterval.current)
+    if (streamInterval.current) clearInterval(streamInterval.current);
+    if (statsInterval.current) clearInterval(statsInterval.current);
     
-    toast.info('Camera stream stopped')
-  }
+    toast.info('Camera stream stopped');
+  };
 
   const reconnectStream = () => {
-    stopStream()
+    stopStream();
     setTimeout(() => {
-      startStream()
-    }, 1000)
-  }
+      startStream();
+    }, 1000);
+  };
 
   const captureImage = () => {
     if (!isStreaming) {
-      toast.error('Please start the camera stream first')
-      return
+      toast.error('Please start the camera stream first');
+      return;
     }
 
     if (isAnalyzing) {
-      toast('Analysis in progress...', { icon: '⏳' })
-      return
+      toast('Analysis in progress...', { icon: '⏳' });
+      return;
     }
 
-    onStartAnalysis()
+    onStartAnalysis();
     
     // Add visual feedback for capture
-    toast.success('Image captured! Analyzing...')
+    toast.success('Image captured! Analyzing...');
     
     // Simulate image capture and analysis
     setTimeout(() => {
@@ -137,15 +135,15 @@ function CameraFeed({ onDetection, onStartAnalysis, isAnalyzing }) {
           'Increase air circulation',
           'Monitor affected area closely'
         ]
-      }
-      onDetection(mockResult)
-    }, 3000)
-  }
+      };
+      onDetection(mockResult);
+    }, 3000);
+  };
 
   const simulateDetection = () => {
-    const diseases = ['Leaf Blight', 'Powdery Mildew', 'Rust', 'Anthracnose', 'Bacterial Spot']
-    const randomDisease = diseases[Math.floor(Math.random() * diseases.length)]
-    const confidence = 0.6 + Math.random() * 0.4
+    const diseases = ['Leaf Blight', 'Powdery Mildew', 'Rust', 'Anthracnose', 'Bacterial Spot'];
+    const randomDisease = diseases[Math.floor(Math.random() * diseases.length)];
+    const confidence = 0.6 + Math.random() * 0.4;
     
     const mockResult = {
       id: Date.now(),
@@ -160,39 +158,39 @@ function CameraFeed({ onDetection, onStartAnalysis, isAnalyzing }) {
         'Monitor plant health',
         'Check surrounding plants'
       ]
-    }
+    };
     
-    onDetection(mockResult)
+    onDetection(mockResult);
     toast(`Disease detected: ${randomDisease}`, { 
       icon: confidence > 0.7 ? '⚠️' : 'ℹ️' 
-    })
-  }
+    });
+  };
 
   const increaseZoom = () => {
-    setZoomLevel(prev => Math.min(prev + 0.25, 3))
-  }
+    setZoomLevel(prev => Math.min(prev + 0.25, 3));
+  };
 
   const decreaseZoom = () => {
-    setZoomLevel(prev => Math.max(prev - 0.25, 1))
-  }
+    setZoomLevel(prev => Math.max(prev - 0.25, 1));
+  };
 
   const getStatusColor = () => {
     switch(connectionStatus) {
-      case 'connected': return 'text-green-600 dark:text-green-400'
-      case 'connecting': return 'text-yellow-600 dark:text-yellow-400'
-      case 'disconnected': return 'text-red-600 dark:text-red-400'
-      default: return 'text-gray-400 dark:text-gray-500'
+      case 'connected': return 'text-green-600 dark:text-green-400';
+      case 'connecting': return 'text-yellow-600 dark:text-yellow-400';
+      case 'disconnected': return 'text-red-600 dark:text-red-400';
+      default: return 'text-gray-400 dark:text-gray-500';
     }
-  }
+  };
 
   const getStatusIcon = () => {
     switch(connectionStatus) {
-      case 'connected': return <FiWifi className="h-5 w-5 text-green-600 dark:text-green-400" />
-      case 'connecting': return <FiRefreshCw className="h-5 w-5 text-yellow-600 dark:text-yellow-400 animate-spin" />
-      case 'disconnected': return <FiWifiOff className="h-5 w-5 text-red-600 dark:text-red-400" />
-      default: return <FiWifiOff className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+      case 'connected': return <FiWifi className="h-5 w-5 text-green-600 dark:text-green-400" />;
+      case 'connecting': return <FiRefreshCw className="h-5 w-5 text-yellow-600 dark:text-yellow-400 animate-spin" />;
+      case 'disconnected': return <FiWifiOff className="h-5 w-5 text-red-600 dark:text-red-400" />;
+      default: return <FiWifiOff className="h-5 w-5 text-gray-400 dark:text-gray-500" />;
     }
-  }
+  };
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5 transition-colors duration-200">
@@ -207,7 +205,7 @@ function CameraFeed({ onDetection, onStartAnalysis, isAnalyzing }) {
             className="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
             aria-label="Toggle dark mode"
           >
-            {darkMode ? <FiSun className="h-5 w-5" /> : <FiMoon className="h-5 w-5" />}
+            {isDarkMode ? <FiSun className="h-5 w-5" /> : <FiMoon className="h-5 w-5" />}
           </button>
           <div className="flex items-center space-x-2">
             {getStatusIcon()}
@@ -370,7 +368,7 @@ function CameraFeed({ onDetection, onStartAnalysis, isAnalyzing }) {
         </div>
       )}
     </div>
-  )
+  );
 }
 
-export default CameraFeed
+export default CameraFeed;

@@ -2,15 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CropGuardian - Intelligent Pesticide Sprinkling System</title>
+    <meta name="description" content="CropGuardian - Intelligent Pesticide Sprinkling System for smart agriculture.">
+    <meta name="theme-color" content="#10B981">
+    <meta name="color-scheme" content="light dark">
+    
+    <!-- Favicon & Touch Icon -->
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="apple-touch-icon" href="/logo192.png">
+
+    <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    </noscript>
+
+    <title>CropGuardian - Intelligent Pesticide Sprinkling System</title>
   </head>
-  <body>
+  <body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-sans">
     <div id="root"></div>
+
+    <!-- React App Entry -->
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
